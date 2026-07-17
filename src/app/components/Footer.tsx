@@ -30,11 +30,11 @@ export function Footer() {
             <div className="flex items-center gap-2 mb-3">
               <span className="text-2xl">🔥</span>
               <h3 className="font-['Poppins'] font-bold text-xl text-white">
-                Dallas Grill
+                <span className="text-[#FF6B35]">Dallas</span> <span className="text-white">Grill</span>
               </h3>
             </div>
             <p className="font-['Inter'] text-sm text-gray-400 mb-4 max-w-xs">
-              Kiambu's premier choma zone. Mbuzi choma, kuku kienyeji, tumbukiza, platters — grilled fresh, served hot.
+              Kiambu's premier choma zone. Mbuzi choma, kuku kienyeji, fish, platters. <strong>Grilled fresh, served hot.</strong>
             </p>
             <p className="font-['Inter'] text-xs text-gray-600 mb-2">
               Kiambu CBD, Opposite Governor's Office
