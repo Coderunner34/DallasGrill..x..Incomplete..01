@@ -1,322 +1,346 @@
-import { useState, useRef } from 'react';
-import { MessageCircle, X, Send, Phone, Truck, MapPin, Bot } from 'lucide-react';
-import { getSettings } from '../../utils/storage';
+// src/app/components/AIAssistant.tsx
+import { useState, useRef, useEffect, useCallback } from 'react';
+import { MessageCircle, X, Send, Phone, MapPin, ChevronRight, User, CheckCheck } from 'lucide-react';
+import { useNavigate } from 'react-router';
+import { useDalia, DaliaOption } from '../../hooks/useDalia';
+import { getMenuItems, MenuItem } from '../../utils/storage';
+const daliaAvatar = 'https://previews.123rf.com/images/mialima/mialima1602/mialima160200052/52409003-call-center-operator-avatar-woman-with-a-headset-customer-support-client-services-and.jpg';
 
 const ORANGE = '#FF5B22';
+const CHARCOAL = '#1A1A1A';
+const CREAM = '#F8F6F3';
 const inter: React.CSSProperties = { fontFamily: "'Inter', sans-serif" };
 const bebas: React.CSSProperties = { fontFamily: "'Bebas Neue', sans-serif" };
 
-const DELIVERY_ZONES = [
-  { zone: '0 – 2 km',   fee: 'FREE'    },
-  { zone: '2 – 5 km',   fee: 'KES 50'  },
-  { zone: '5 – 10 km',  fee: 'KES 100' },
-  { zone: '10 – 15 km', fee: 'KES 150' },
-  { zone: '15 – 20 km', fee: 'KES 200' },
-];
+const WA_NUMBER = '254117623326';
+const WA_DISPLAY = '0117 623326';
 
-function DeliveryPanel({ onClose }: { onClose: () => void }) {
-  return (
-    <div
-      style={{
-        position: 'fixed',
-        bottom: 96,
-        right: 24,
-        width: 280,
-        backgroundColor: '#ffffff',
-        border: '1px solid #e5e5e5',
-        boxShadow: '0 20px 60px rgba(0,0,0,0.15)',
-        zIndex: 9999,
-      }}
-      className="dark:bg-[#1A1A1A] dark:border-gray-800"
-    >
-      <div style={{ padding: '16px 20px', borderBottom: '1px solid #f0f0f0', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }} className="dark:border-gray-800">
-        <div>
-          <p style={{ ...bebas, fontSize: '1.1rem', color: '#1A1A1A', letterSpacing: '0.06em' }} className="dark:text-white">DELIVERY INFO</p>
-          <p style={{ ...inter, fontSize: '0.68rem', color: '#aaa' }}>Dallas Grill and Butchery</p>
-        </div>
-        <button onClick={onClose} className="p-1 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full">
-          <X className="w-4 h-4 text-gray-400" />
-        </button>
-      </div>
-
-      <div style={{ padding: '12px 20px' }}>
-        {DELIVERY_ZONES.map(z => (
-          <div key={z.zone} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 0', borderBottom: '1px solid #f5f5f5' }} className="dark:border-gray-900">
-            <span style={{ ...inter, fontSize: '0.8rem', color: '#666' }} className="dark:text-gray-400">{z.zone}</span>
-            <span style={{ ...bebas, fontSize: '1rem', color: z.fee === 'FREE' ? '#22c55e' : '#1A1A1A', letterSpacing: '0.04em' }} className="dark:text-white">{z.fee}</span>
-          </div>
-        ))}
-        <p style={{ ...inter, fontSize: '0.68rem', color: '#22c55e', fontWeight: 600, marginTop: 10 }}>
-          Orders over KES 2,000 — FREE delivery always
-        </p>
-        <p style={{ ...inter, fontSize: '0.68rem', color: '#aaa', marginTop: 4 }}>
-          Location: Kiambu CBD, Opp. Governor's Office
-        </p>
-      </div>
-    </div>
-  );
-}
-
-function AIChat({ onClose }: { onClose: () => void }) {
-  const [message, setMessage] = useState('');
-  const [messages, setMessages] = useState<Array<{ text: string; isBot: boolean }>>([
-    {
-      text: "Welcome to Dallas Grill and Butchery. I can help you with our menu, delivery info, or place an order on WhatsApp. What would you like?",
-      isBot: true
-    }
-  ]);
-  const settings = getSettings();
-
-  const generateResponse = (userMsg: string): string => {
-    const lower = userMsg.toLowerCase();
-
-    if (lower.includes('delivery') || lower.includes('zone') || lower.includes('deliver')) {
-      return "Our delivery zones:\n0-2km: FREE\n2-5km: KES 50\n5-10km: KES 100\n10-15km: KES 150\n15-20km: KES 200\n\nOrders above KES 2,000 are FREE delivery everywhere. Call 0117 623326 to order.";
-    }
-    if (lower.includes('platter') || lower.includes('family') || lower.includes('sharing')) {
-      return "Our sharing platters:\n\nPlatter for Two — KES 1,500\nPlatter for Four — KES 2,200\nFamily Platter (6-8 pax) — KES 3,500\n\nEach platter includes choma, chicken, sides, kachumbari and sodas. Call or WhatsApp to pre-order.";
-    }
-    if (lower.includes('choma') || lower.includes('mbuzi') || lower.includes('goat')) {
-      return "Our goat choma is the signature Dallas Grill dish. Prices:\nQuarter (¼) — KES 300\nHalf (½) — KES 600\n1kg Full — KES 1,200\n\nServed with kachumbari and your choice of side. Freshly grilled over real charcoal.";
-    }
-    if (lower.includes('fish') || lower.includes('tilapia')) {
-      return "Fresh Nile tilapia — dry fry or wet fry:\nSize 3 — KES 350\nSize 4 — KES 400\nSize 5 — KES 500\nSize 6 — KES 600\n\nServed with kachumbari and your choice of side.";
-    }
-    if (lower.includes('breakfast')) {
-      return "Breakfast served daily. Our Chef's Specials:\nClassic Starter — KES 250\nEnergy Boost — KES 250\nHearty Morning — KES 200\nAfrican Comfort — KES 200\nLight and Tasty — KES 200\n\nAll freshly made. Opens from early morning.";
-    }
-    if (lower.includes('price') || lower.includes('menu') || lower.includes('cost')) {
-      return "Key prices:\nBeef Quarter — KES 250 | Half — KES 500 | 1kg — KES 1,000\nGoat Quarter — KES 300 | Half — KES 600 | 1kg — KES 1,200\nKienyeji Quarter — KES 350 | Half — KES 700 | Full — KES 1,400\nChips — KES 150 | Chips Masala — KES 180\n\nSee full menu for all items.";
-    }
-    if (lower.includes('location') || lower.includes('where') || lower.includes('address')) {
-      return "We are at Kiambu CBD, Opposite the Governor's Office. Open daily — Monday to Sunday, until 11 PM.\n\nPhone: 0117 623326";
-    }
-    if (lower.includes('mpesa') || lower.includes('payment') || lower.includes('pay')) {
-      return "We accept:\nLipa Na M-Pesa — Buy Goods\nTill Number: 3534818\n\nFor delivery, send payment then WhatsApp your order details to 0117 623326.";
-    }
-    if (lower.includes('hours') || lower.includes('open') || lower.includes('time')) {
-      return "Open 7 days a week. Monday to Sunday, all day. We close at 11 PM.\n\nFor large orders or platters, we recommend calling ahead: 0117 623326.";
-    }
-    if (lower.includes('whatsapp') || lower.includes('order') || lower.includes('call')) {
-      return `To order via WhatsApp or phone:\n0117 623326\n\nOr click the WhatsApp button below to start your order now.`;
-    }
-
-    return "I can help with:\n- Menu and prices\n- Delivery zones and fees\n- Platter options\n- Opening hours and location\n- Payment methods\n\nOr click below to order on WhatsApp directly.";
-  };
-
-  const handleSend = () => {
-    if (!message.trim()) return;
-    const newMessages = [...messages, { text: message, isBot: false }];
-    setMessages(newMessages);
-    setMessage('');
-    setTimeout(() => {
-      setMessages([...newMessages, { text: generateResponse(message), isBot: true }]);
-    }, 800);
-  };
-
-  const openWhatsApp = () => {
-    const msg = encodeURIComponent("Hello Dallas Grill! I'd like to place an order.");
-    window.open(`https://wa.me/254117623326?text=${msg}`, '_blank');
-  };
-
-  return (
-    <div
-      style={{
-        position: 'fixed',
-        bottom: 96,
-        right: 24,
-        width: 340,
-        maxWidth: 'calc(100vw - 32px)',
-        backgroundColor: '#ffffff',
-        boxShadow: '0 24px 80px rgba(0,0,0,0.18)',
-        zIndex: 9999,
-        display: 'flex',
-        flexDirection: 'column',
-        maxHeight: 520,
-      }}
-      className="dark:bg-[#111111]"
-    >
-      {/* Header */}
-      <div style={{ backgroundColor: ORANGE, padding: '14px 18px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <Bot size={18} color="#fff" />
-          <div>
-            <p style={{ ...bebas, fontSize: '1rem', color: '#fff', letterSpacing: '0.08em', lineHeight: 1 }}>DALLAS GRILL AI</p>
-            <p style={{ ...inter, fontSize: '0.62rem', color: 'rgba(255,255,255,0.7)' }}>Ask me anything</p>
-          </div>
-        </div>
-        <button onClick={onClose} className="p-1 hover:bg-white/20 rounded-full">
-          <X className="w-4 h-4 text-white" />
-        </button>
-      </div>
-
-      {/* Messages */}
-      <div style={{ flex: 1, overflowY: 'auto', padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 10 }}>
-        {messages.map((msg, i) => (
-          <div key={i} style={{ display: 'flex', justifyContent: msg.isBot ? 'flex-start' : 'flex-end' }}>
-            <div
-              style={{
-                maxWidth: '85%',
-                padding: '10px 13px',
-                backgroundColor: msg.isBot ? '#f5f5f5' : ORANGE,
-                color: msg.isBot ? '#333' : '#fff',
-                ...inter,
-                fontSize: '0.8rem',
-                lineHeight: 1.55,
-                whiteSpace: 'pre-line',
-              }}
-              className={msg.isBot ? 'dark:bg-[#222] dark:text-gray-200' : ''}
-            >
-              {msg.text}
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {/* Input */}
-      <div style={{ padding: '10px 14px', borderTop: '1px solid #f0f0f0' }} className="dark:border-gray-800">
-        <div style={{ display: 'flex', gap: 8 }}>
-          <input
-            type="text"
-            value={message}
-            onChange={e => setMessage(e.target.value)}
-            onKeyDown={e => e.key === 'Enter' && handleSend()}
-            placeholder="Ask about menu, delivery..."
-            style={{ ...inter, flex: 1, padding: '8px 12px', fontSize: '0.78rem', border: '1px solid #e5e5e5', outline: 'none', color: '#333' }}
-            className="dark:bg-[#1A1A1A] dark:border-gray-800 dark:text-white dark:placeholder:text-gray-600"
-          />
-          <button
-            onClick={handleSend}
-            style={{ padding: '8px 12px', backgroundColor: ORANGE, border: 'none', cursor: 'pointer' }}
-          >
-            <Send className="w-4 h-4 text-white" />
-          </button>
-        </div>
-        <button
-          onClick={openWhatsApp}
-          style={{ ...inter, display: 'block', width: '100%', marginTop: 8, padding: '7px', backgroundColor: '#25D366', color: '#fff', border: 'none', fontSize: '0.72rem', fontWeight: 600, cursor: 'pointer', letterSpacing: '0.06em' }}
-        >
-          Order on WhatsApp
-        </button>
-      </div>
-    </div>
-  );
-}
+type Message = {
+  id: string;
+  text: string;
+  isBot: boolean;
+  options?: DaliaOption[];
+  product?: MenuItem;
+  isHumanHandoff?: boolean;
+};
 
 export function AIAssistant() {
-  const [panel, setPanel] = useState<'none' | 'chat' | 'delivery'>('none');
-  const [hovering, setHovering] = useState(false);
-  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [isOpen, setIsOpen] = useState(false);
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [input, setInput] = useState('');
+  const [isTyping, setIsTyping] = useState(false);
+  
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const { getGreeting, processMessage } = useDalia();
+  const navigate = useNavigate();
 
-  const handleMouseEnter = () => {
-    if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    setHovering(true);
-  };
-  const handleMouseLeave = () => {
-    timeoutRef.current = setTimeout(() => setHovering(false), 300);
-  };
+  // 1. Initial Greeting
+  useEffect(() => {
+    if (isOpen && messages.length === 0) {
+      setIsTyping(true);
+      const timer = setTimeout(() => {
+        setMessages([{
+          id: 'greeting',
+          text: getGreeting(),
+          isBot: true,
+          options: [
+            { label: 'View Menu', action: '/menu' },
+            { label: 'Delivery Fees', action: 'delivery' },
+            { label: 'Top Picks', action: 'recommend' },
+            { label: 'Talk to a Human', action: 'human_handoff' },
+          ],
+        }]);
+        setIsTyping(false);
+      }, 1000);
+      return () => clearTimeout(timer);
+    }
+  }, [isOpen, messages.length, getGreeting]);
 
-  const openPhone = () => {
-    window.location.href = 'tel:0117623326';
-  };
-  const openWhatsApp = () => {
-    const msg = encodeURIComponent("Hello Dallas Grill! I'd like to place an order.");
-    window.open(`https://wa.me/254117623326?text=${msg}`, '_blank');
-  };
+  // 2. Auto-scroll & Focus
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages, isTyping]);
 
-  const speedDialItems = [
-    { label: 'Call Us',     icon: Phone,         action: openPhone,                          color: '#1A1A1A' },
-    { label: 'Delivery',    icon: Truck,          action: () => setPanel(p => p === 'delivery' ? 'none' : 'delivery'), color: '#1A1A1A' },
-    { label: 'WhatsApp',    icon: MessageCircle,  action: openWhatsApp,                       color: '#25D366' },
-    { label: 'AI Chat',     icon: Bot,            action: () => setPanel(p => p === 'chat' ? 'none' : 'chat'),    color: ORANGE },
-  ];
+  useEffect(() => {
+    if (isOpen) {
+      const timer = setTimeout(() => inputRef.current?.focus(), 300);
+      return () => clearTimeout(timer);
+    }
+  }, [isOpen]);
+
+  // 3. Handle Actions
+  const handleAction = useCallback((action: string) => {
+    if (action === 'human_handoff') {
+      setMessages((prev) => [
+        ...prev,
+        { id: `user-${Date.now()}`, text: "I'd like to talk to a human.", isBot: false },
+        { 
+          id: `bot-${Date.now()}`, 
+          text: "No problem. Our team is ready to help. How would you like to connect?", 
+          isBot: true, 
+          isHumanHandoff: true,
+          options: [
+            { label: 'WhatsApp Us', action: 'whatsapp' },
+            { label: 'Call Restaurant', action: 'call' },
+            { label: 'Request Callback', action: 'callback' }
+          ]
+        }
+      ]);
+      return;
+    }
+
+    if (action.startsWith('/')) {
+      navigate(action);
+      setIsOpen(false);
+      return;
+    }
+
+    if (action === 'whatsapp') {
+      window.open(`https://wa.me/${WA_NUMBER}?text=${encodeURIComponent("Hello Dallas Grill, I need help with an order.")}`, '_blank');
+      return;
+    }
+    if (action === 'call') {
+      window.location.href = `tel:${WA_DISPLAY.replace(/\s/g, '')}`;
+      return;
+    }
+    if (action === 'directions') {
+      window.open('https://www.google.com/maps/search/?api=1&query=Dallas+Grill+Kiambu+CBD', '_blank');
+      return;
+    }
+    if (action === 'callback') {
+      window.open(`https://wa.me/${WA_NUMBER}?text=${encodeURIComponent("Hi Dallas Grill, please call me back regarding my order.")}`, '_blank');
+      return;
+    }
+    if (action === 'switch_to_delivery') {
+      localStorage.removeItem('dg_order_data');
+      window.location.reload();
+      return;
+    }
+
+    // Conversational Intents
+    setMessages((prev) => [
+      ...prev,
+      { id: `user-${Date.now()}`, text: action.replace(/_/g, ' '), isBot: false },
+    ]);
+    setIsTyping(true);
+
+    setTimeout(() => {
+      const response = processMessage(action);
+      let product: MenuItem | undefined;
+      if (response.text.toLowerCase().includes('mbuzi') || response.text.toLowerCase().includes('platter')) {
+        const items = getMenuItems();
+        product = items.find(i => i.name.toLowerCase().includes('mbuzi') || i.name.toLowerCase().includes('platter'));
+      }
+
+      setMessages((prev) => [
+        ...prev,
+        { 
+          id: `bot-${Date.now()}`, 
+          text: response.text, 
+          isBot: true, 
+          options: response.options,
+          product: product
+        },
+      ]);
+      setIsTyping(false);
+    }, 800);
+  }, [navigate, processMessage]);
+
+  // 4. Handle Send
+  const handleSend = useCallback(() => {
+    if (!input.trim()) return;
+
+    const userMessage = input.trim();
+    setInput('');
+    setMessages((prev) => [
+      ...prev,
+      { id: `user-${Date.now()}`, text: userMessage, isBot: false },
+    ]);
+    setIsTyping(true);
+
+    setTimeout(() => {
+      const response = processMessage(userMessage);
+      let product: MenuItem | undefined;
+      if (response.text.toLowerCase().includes('mbuzi') || response.text.toLowerCase().includes('platter')) {
+        const items = getMenuItems();
+        product = items.find(i => i.name.toLowerCase().includes('mbuzi') || i.name.toLowerCase().includes('platter'));
+      }
+
+      setMessages((prev) => [
+        ...prev,
+        { 
+          id: `bot-${Date.now()}`, 
+          text: response.text, 
+          isBot: true, 
+          options: response.options,
+          product: product
+        },
+      ]);
+      setIsTyping(false);
+    }, 800);
+  }, [input, processMessage]);
 
   return (
     <>
-      {/* Panels */}
-      {panel === 'delivery' && <DeliveryPanel onClose={() => setPanel('none')} />}
-      {panel === 'chat'     && <AIChat onClose={() => setPanel('none')} />}
-
-      {/* FAB group */}
-      <div
-        style={{ position: 'fixed', bottom: 24, right: 24, zIndex: 9998, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 8 }}
-        onMouseEnter={handleMouseEnter}
-        onMouseLeave={handleMouseLeave}
+      {/* Floating Avatar Button */}
+      <button
+        onClick={() => setIsOpen(true)}
+        className="fixed bottom-6 right-6 z-[9998] w-16 h-16 rounded-full shadow-2xl flex items-center justify-center transition-all hover:scale-105 active:scale-95 border-4 border-white overflow-hidden"
+        style={{ backgroundColor: ORANGE, boxShadow: '0 10px 25px rgba(255, 91, 34, 0.4)' }}
+        aria-label="Chat with Dalia"
       >
-        {/* Speed dial items — shown on hover */}
-        {speedDialItems.map((item, i) => (
-          <div
-            key={item.label}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 10,
-              opacity: hovering ? 1 : 0,
-              transform: hovering ? 'translateY(0)' : 'translateY(12px)',
-              transition: `opacity 0.2s ease ${i * 0.04}s, transform 0.2s ease ${i * 0.04}s`,
-              pointerEvents: hovering ? 'auto' : 'none',
-            }}
-          >
-            {/* Label pill */}
-            <span
-              style={{
-                ...inter,
-                fontSize: '0.7rem',
-                fontWeight: 600,
-                padding: '4px 10px',
-                backgroundColor: '#ffffff',
-                color: '#333',
-                boxShadow: '0 2px 8px rgba(0,0,0,0.12)',
-                whiteSpace: 'nowrap',
-                letterSpacing: '0.04em',
-              }}
-              className="dark:bg-[#1A1A1A] dark:text-white"
-            >
-              {item.label}
-            </span>
-            {/* Icon button */}
-            <button
-              onClick={item.action}
-              style={{
-                width: 42,
-                height: 42,
-                backgroundColor: item.color,
-                border: 'none',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                cursor: 'pointer',
-                boxShadow: '0 4px 16px rgba(0,0,0,0.18)',
-                flexShrink: 0,
-              }}
-            >
-              <item.icon size={17} color="#ffffff" />
-            </button>
-          </div>
-        ))}
+        <img src={daliaAvatar} alt="Dalia" className="w-full h-full object-cover" />
+        <span className="absolute top-0 right-0 w-4 h-4 bg-green-500 border-2 border-white rounded-full"></span>
+      </button>
 
-        {/* Main FAB */}
-        <button
-          onClick={() => setPanel(p => p === 'chat' ? 'none' : 'chat')}
-          style={{
-            width: 56,
-            height: 56,
-            backgroundColor: ORANGE,
-            border: 'none',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            cursor: 'pointer',
-            boxShadow: '0 6px 24px rgba(255,91,34,0.35)',
-            transition: 'transform 0.2s, box-shadow 0.2s',
-          }}
-          onMouseEnter={e => { e.currentTarget.style.transform = 'scale(1.08)'; }}
-          onMouseLeave={e => { e.currentTarget.style.transform = 'scale(1)'; }}
-          aria-label="AI Assistant"
+      {/* Chat Panel */}
+      {isOpen && (
+        <div 
+          className="fixed inset-0 z-[9999] flex items-end justify-end p-0 sm:p-6 bg-black/40 backdrop-blur-sm transition-opacity" 
+          onClick={() => setIsOpen(false)}
         >
-          {panel !== 'none' ? <X size={22} color="#fff" /> : <Bot size={22} color="#fff" />}
-        </button>
-      </div>
+          <div 
+            className="bg-white w-full sm:max-w-md h-[85vh] sm:h-[650px] sm:max-h-[90vh] rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden animate-slide-up"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header */}
+            <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 relative overflow-hidden" style={{ backgroundColor: CHARCOAL }}>
+              {/* Subtle background accent */}
+              <div className="absolute -right-4 -top-4 w-24 h-24 bg-[#FF5B22] opacity-10 rounded-full blur-xl"></div>
+              
+              <div className="flex items-center gap-3 relative z-10">
+                <div className="w-11 h-11 rounded-full flex items-center justify-center flex-shrink-0 bg-white overflow-hidden border-2 border-[#FF5B22]">
+                   <img src={daliaAvatar} alt="Dalia" className="w-full h-full object-cover" />
+                </div>
+                <div>
+                  <h3 className="text-lg tracking-wide text-white" style={bebas}>VIRTUAL ASSISTANT</h3>
+                  <div className="flex items-center gap-1.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse"></span>
+                    <p className="text-[0.6rem] text-gray-400 font-semibold uppercase tracking-widest" style={inter}>Online & Ready</p>
+                  </div>
+                </div>
+              </div>
+              <button onClick={() => setIsOpen(false)} className="p-2 rounded-full hover:bg-white/10 transition-colors relative z-10">
+                <X className="w-5 h-5 text-gray-400" />
+              </button>
+            </div>
+
+            {/* Messages Area */}
+            <div className="flex-1 overflow-y-auto p-4 space-y-5" style={{ backgroundColor: CREAM }}>
+              {messages.map((msg) => (
+                <div key={msg.id} className={`flex flex-col ${msg.isBot ? 'items-start' : 'items-end'}`}>
+                  
+                  <div 
+                    className={`max-w-[85%] px-4 py-3 rounded-2xl text-sm leading-relaxed ${
+                      msg.isBot 
+                        ? 'bg-white text-gray-800 rounded-tl-sm shadow-sm border border-gray-100' 
+                        : 'text-white rounded-tr-sm shadow-md'
+                    }`}
+                    style={{ ...inter, backgroundColor: msg.isBot ? '#fff' : ORANGE }}
+                  >
+                    {msg.text.split('\n').map((line, idx) => (
+                      <div key={idx} className="min-h-[1em]">{line || '\u00A0'}</div>
+                    ))}
+                  </div>
+
+                  {/* Product Card */}
+                  {msg.isBot && msg.product && (
+                    <div className="mt-2 w-[85%] bg-white rounded-xl border border-gray-100 shadow-md overflow-hidden transition-transform hover:-translate-y-1">
+                      <div className="relative h-28">
+                        <img src={msg.product.image} alt={msg.product.name} className="w-full h-full object-cover" />
+                        <div className="absolute top-2 right-2 bg-black/60 backdrop-blur-sm px-2 py-0.5 rounded text-[10px] text-white font-bold tracking-wider" style={inter}>
+                          {msg.product.prepTime || '15 MINS'}
+                        </div>
+                      </div>
+                      <div className="p-3">
+                        <p className="text-sm font-bold text-gray-900 mb-1" style={inter}>{msg.product.name}</p>
+                        <div className="flex items-center justify-between mt-3">
+                          <span className="text-base font-bold text-[#FF5B22]" style={bebas}>KES {msg.product.price.toLocaleString()}</span>
+                          <button 
+                            onClick={() => handleAction(`/menu?category=${msg.product?.category}`)} 
+                            className="text-[10px] font-bold text-white bg-[#1A1A1A] px-3 py-1.5 rounded hover:bg-[#FF5B22] transition-colors uppercase tracking-wider flex items-center gap-1" 
+                            style={inter}
+                          >
+                            View <ChevronRight size={12} />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Quick Chips */}
+                  {msg.isBot && msg.options && (
+                    <div className="flex flex-wrap gap-2 mt-2 max-w-[90%]">
+                      {msg.options.map((opt, idx) => (
+                        <button
+                          key={idx}
+                          onClick={() => handleAction(opt.action)}
+                          className="px-3 py-1.5 rounded-full text-xs font-semibold border transition-all hover:-translate-y-0.5"
+                          style={{ 
+                            ...inter, 
+                            backgroundColor: msg.isHumanHandoff ? '#25D366' : '#fff',
+                            color: msg.isHumanHandoff ? '#fff' : ORANGE,
+                            borderColor: msg.isHumanHandoff ? '#25D366' : ORANGE,
+                            boxShadow: '0 2px 4px rgba(0,0,0,0.05)'
+                          }}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ))}
+
+              {/* Typing Indicator */}
+              {isTyping && (
+                <div className="flex items-start">
+                  <div className="bg-white px-4 py-3 rounded-2xl rounded-tl-sm shadow-sm border border-gray-100 flex gap-1 items-center">
+                    <span className="w-1.5 h-1.5 bg-[#FF5B22] rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></span>
+                    <span className="w-1.5 h-1.5 bg-[#FF5B22] rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></span>
+                    <span className="w-1.5 h-1.5 bg-[#FF5B22] rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></span>
+                  </div>
+                </div>
+              )}
+              <div ref={messagesEndRef} />
+            </div>
+
+            {/* Input Area */}
+            <div className="p-3 bg-white border-t border-gray-100">
+              <div className="flex gap-2 relative">
+                <input
+                  ref={inputRef}
+                  type="text"
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && handleSend()}
+                  placeholder="Ask Dalia anything..."
+                  className="w-full pl-4 pr-12 py-3 bg-gray-50 border border-gray-200 rounded-full text-sm focus:outline-none focus:border-[#FF5B22] focus:ring-1 focus:ring-[#FF5B22] text-gray-900 transition-all"
+                  style={inter}
+                />
+                <button 
+                  onClick={handleSend}
+                  disabled={!input.trim()}
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 flex items-center justify-center bg-[#FF5B22] text-white rounded-full hover:bg-[#E04E1B] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <Send size={15} className="-ml-0.5" />
+                </button>
+              </div>
+
+              {/* Human Handoff Footer */}
+              <div className="flex justify-center gap-4 mt-3 pt-3 border-t border-gray-100">
+                <button onClick={() => handleAction('whatsapp')} className="text-[0.65rem] text-gray-500 hover:text-green-600 flex items-center gap-1 font-semibold transition-colors" style={inter}>
+                  <MessageCircle size={12} /> WhatsApp Us
+                </button>
+                <button onClick={() => handleAction('call')} className="text-[0.65rem] text-gray-500 hover:text-[#FF5B22] flex items-center gap-1 font-semibold transition-colors" style={inter}>
+                  <Phone size={12} /> Call Store
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 }

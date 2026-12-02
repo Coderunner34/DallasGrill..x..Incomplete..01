@@ -2,7 +2,7 @@ import { Menu, MessageCircle, Moon, Sun, X, ShoppingCart, Accessibility, Type, C
 import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router';
 import { useCart } from '../../context/CartContext';
-import dallasLogo from '@/imports/DallasLogo-2.png';
+import dallasLogo from '../../imports/dallasGrill.png';
 
 interface HeaderProps {
   darkMode: boolean;
@@ -14,7 +14,7 @@ const inter: React.CSSProperties = { fontFamily: "'Inter', sans-serif" };
 
 const navLinks = [
   { to: '/menu',     label: 'Menu'     },
-  { to: '/catering', label: 'Platters' },
+  // { to: '/catering', label: 'Platters' },
   { to: '/gallery',  label: 'Gallery'  },
   { to: '/about',    label: 'About'    },
   { to: '/contact',  label: 'Contact'  },

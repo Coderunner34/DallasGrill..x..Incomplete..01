@@ -1,27 +1,56 @@
+
 import { useState, useEffect, useCallback } from 'react';
 import { RouterProvider } from 'react-router';
-import { router } from './routes';
-import { CartProvider } from '../context/CartContext';
-import dallasLogo from '@/imports/DallasLogo-2.png';
 
-function SplashScreen({ onComplete }: { onComplete: () => void }) {
+import { router } from './routes';
+
+import { CartProvider } from '../context/CartContext';
+import { OrderModeProvider } from '../context/OrderModeContext';
+
+import dallasLogo from '../imports/dallasGrill.png';
+
+const SPLASH_STORAGE_KEY = 'dg_splash_v1';
+
+function hasSeenSplash(): boolean {
+  try {
+    return sessionStorage.getItem(SPLASH_STORAGE_KEY) === '1';
+  } catch {
+    // If browser storage is unavailable, show the splash normally.
+    return false;
+  }
+}
+
+function SplashScreen({
+  onComplete,
+}: {
+  onComplete: () => void;
+}) {
   const [fading, setFading] = useState(false);
 
   useEffect(() => {
-    const fadeTimer = setTimeout(() => setFading(true), 1700);
-    const doneTimer = setTimeout(onComplete, 2300);
+    const fadeTimer = window.setTimeout(() => {
+      setFading(true);
+    }, 1700);
+
+    const doneTimer = window.setTimeout(() => {
+      onComplete();
+    }, 2300);
+
     return () => {
-      clearTimeout(fadeTimer);
-      clearTimeout(doneTimer);
+      window.clearTimeout(fadeTimer);
+      window.clearTimeout(doneTimer);
     };
   }, [onComplete]);
 
   return (
     <div
+      role="status"
+      aria-label="Loading Dallas Grill"
+      aria-live="polite"
       style={{
         position: 'fixed',
         inset: 0,
-        zIndex: 9999,
+        zIndex: 99999,
         backgroundColor: '#1A1A1A',
         display: 'flex',
         flexDirection: 'column',
@@ -34,7 +63,10 @@ function SplashScreen({ onComplete }: { onComplete: () => void }) {
     >
       <img
         src={dallasLogo}
-        alt="Dallas Grill"
+        alt="Dallas Grill logo"
+        width={110}
+        height={110}
+        fetchPriority="high"
         style={{
           width: 110,
           height: 110,
@@ -43,6 +75,7 @@ function SplashScreen({ onComplete }: { onComplete: () => void }) {
           marginBottom: 28,
         }}
       />
+
       <h1
         style={{
           fontFamily: "'Bebas Neue', sans-serif",
@@ -55,6 +88,7 @@ function SplashScreen({ onComplete }: { onComplete: () => void }) {
       >
         DALLAS GRILL
       </h1>
+
       <p
         style={{
           fontFamily: "'Inter', sans-serif",
@@ -68,12 +102,12 @@ function SplashScreen({ onComplete }: { onComplete: () => void }) {
         Eat More. Spend Less.
       </p>
 
-      {/* Progress bar */}
       <div
+        aria-hidden="true"
         style={{
           marginTop: 48,
           width: 180,
-          height: 1,
+          height: 2,
           backgroundColor: '#2a2a2a',
           overflow: 'hidden',
         }}
@@ -81,36 +115,63 @@ function SplashScreen({ onComplete }: { onComplete: () => void }) {
         <div
           style={{
             height: '100%',
+            width: '100%',
             backgroundColor: '#FF5B22',
+            transformOrigin: 'left',
             animation: 'dgProgress 1.6s ease-in-out forwards',
           }}
         />
       </div>
 
-      <style>{`
-        @keyframes dgProgress {
-          from { width: 0%; }
-          to   { width: 100%; }
-        }
-      `}</style>
+      <style>
+        {`
+          @keyframes dgProgress {
+            from {
+              transform: scaleX(0);
+            }
+            to {
+              transform: scaleX(1);
+            }
+          }
+
+          @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+              animation-duration: 0.01ms !important;
+              transition-duration: 0.01ms !important;
+            }
+          }
+        `}
+      </style>
     </div>
   );
 }
 
 export default function App() {
   const [showSplash, setShowSplash] = useState(
-    !sessionStorage.getItem('dg_splash_v1')
+    () => !hasSeenSplash()
   );
 
   const handleComplete = useCallback(() => {
-    sessionStorage.setItem('dg_splash_v1', '1');
+    try {
+      sessionStorage.setItem(SPLASH_STORAGE_KEY, '1');
+    } catch {
+      // The app should still work if session storage is unavailable.
+    }
+
     setShowSplash(false);
   }, []);
 
   return (
     <CartProvider>
-      {showSplash && <SplashScreen onComplete={handleComplete} />}
-      <RouterProvider router={router} />
+      <OrderModeProvider>
+        {showSplash && (
+          <SplashScreen onComplete={handleComplete} />
+        )}
+
+        <RouterProvider router={router} />
+      </OrderModeProvider>
     </CartProvider>
   );
 }

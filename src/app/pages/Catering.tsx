@@ -164,7 +164,7 @@ export function Catering() {
                 </div>
                 <div className="p-5">
                   <div className="flex items-start justify-between mb-2">
-                    <h3 className="text-lg font-bold" style={{ ...bebas, color: CHARCOAL }} className="dark:text-white">{platter.name}</h3>
+                    <h3 className="text-lg font-bold dark:text-white" style={{ ...bebas, color: CHARCOAL }}>{platter.name}</h3>
                     <span className="text-lg font-bold text-[#FF5B22]" style={bebas}>KES {platter.price}</span>
                   </div>
                   <p className="text-xs text-gray-500 dark:text-white/40 mb-3" style={inter}>{platter.tagline}</p>

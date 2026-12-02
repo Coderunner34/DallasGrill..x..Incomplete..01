@@ -102,7 +102,7 @@ export function About() {
             </p>
           </div>
           <div className="overflow-hidden rounded-2xl dg-photo-hover" style={{ aspectRatio: '1/1' }}>
-            <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQbJeed9EYA8UGzR1azyVOSi7RubGeZ3CI58TyWIGJ7Meox4BYr14M0KX2v&s=10" />
+            <img src="src/imports/goatmeat.AD.png" />
           </div>
         </div>
       </section>
